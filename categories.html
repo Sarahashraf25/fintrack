@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Categories</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h2>Categories</h2>
+<div class="card">
+  <div class="row">
+    <input id="nc" placeholder="New category name">
+    <button onclick="create()">Create</button>
+  </div>
+  <div id="err" class="err"></div>
+  <div id="cats"></div>
+</div>
+<div class="card">
+  <b>Assign transaction to category</b>
+  <div class="row" style="margin-top:8px"><select id="tx"></select>
+    <select id="cat"></select>
+    <button onclick="assign()">Assign</button>
+  </div>
+</div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();renderNav('categories');
+function create(){const v=$('nc').value.trim(),c=getCats();
+  if(!v)return $('err').textContent='Enter a name';
+  if(c.some(x=>x.toLowerCase()===v.toLowerCase()))return $('err').textContent='Category already exists';
+  c.push(v);DB.set('cats',c);$('nc').value='';$('err').textContent='';draw()}
+function edit(i){const c=getCats(),old=c[i],v=(prompt('New name',old)||'').trim();
+  if(!v||v===old)return;if(c.includes(v))return alert('Name already exists');
+  c[i]=v;DB.set('cats',c);DB.set('tx',getTx().map(x=>x.category===old?{...x,category:v}:x));
+  const b=getBudget();if(b[old]!==undefined){b[v]=b[old];delete b[old];DB.set('budget',b)}draw()}
+function del(i){const c=getCats(),name=c[i],used=getTx().filter(x=>x.category===name);
+  let target=null;
+  if(used.length){target=(prompt(`"${name}" has ${used.length} transaction(s). Type another category to move them to:\n`+c.filter(x=>x!==name).join(', '))||'').trim();
+    if(!c.includes(target)||target===name)return alert('Cancelled: invalid category')}
+  if(!confirm('Delete category "'+name+'"?'))return;
+  if(target)DB.set('tx',getTx().map(x=>x.category===name?{...x,category:target}:x));
+  c.splice(i,1);DB.set('cats',c);const b=getBudget();delete b[name];DB.set('budget',b);
+  draw()}
+function assign(){const id=+$('tx').value;
+if(!id)return;
+  DB.set('tx',getTx().map(x=>x.id===id?{...x,category:$('cat').value}:x));alert('Saved');
+  draw()}
+function draw(){const c=getCats();
+  $('cats').innerHTML=c.map((x,i)=>`<div class="li">
+    <span>${esc(x)}<span class="k">(${getTx().filter(t=>t.category===x).length})</span>
+    </span>
+    <span>
+      <button class="link" style="color:var(--pri)" onclick="edit(${i})">
+        Edit</button>
+        <button class="link" onclick="del(${i})">
+          Delete</button>
+          </span>
+          </div>`).join('');
+  $('cat').innerHTML=c.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('tx').innerHTML=getTx().map(t=>`<option value="${t.id}">${esc(t.desc)} (${t.amount}) - ${esc(t.category)}</option>`).join('')}
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Profile</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h2>Profile</h2>
+<div class="card">
+  <img id="pic" class="avatar" alt="">
+  <input id="file" type="file" accept="image/*">
+  <input id="name" placeholder="Name">
+<input id="np" type="password" placeholder="New password (leave empty to keep)">
+<div id="err" class="err"></div>
+<button onclick="save()">Save changes</button>
+</div>
+<div class="card">
+  <b>Reset password</b>
+  <p class="k" id="q"></p>
+  <input id="ans" placeholder="Security answer">
+  <input id="rp" type="password" placeholder="New password">
+<div id="err2" class="err"></div>
+<button onclick="reset()">Reset password</button>
+</div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();renderNav('profile');
+let pic=currentUser().pic||'';
+$('name').value=currentUser().name;
+$('pic').src=pic;$('q').textContent=currentUser().question;
+$('file').onchange=e=>{const r=new FileReader();
+  r.onload=()=>{pic=r.result;
+    $('pic').src=pic};
+    r.readAsDataURL(e.target.files[0])};
+function update(fn){
+  DB.set('users',DB.get('users',[]).map(u=>u.email===currentUser().email?fn(u):u))
+}
+function save(){
+  const n=$('name').value.trim(),p=$('np').value;
+  if(!n)return $('err').textContent='Name is required';
+  if(p&&p.length<6)return $('err').textContent='Password must be at least 6 characters';
+  update(u=>({...u,name:n,pic,password:p||u.password}));$('err').textContent='Saved ✔';$('np').value=''}
+function reset(){
+  const p=$('rp').value;
+  if($('ans').value.trim().toLowerCase()!==currentUser().answer)return $('err2').textContent='Incorrect answer';
+  if(p.length<6)return $('err2').textContent='Password must be at least 6 characters';
+  update(u=>({...u,password:p}));
+  $('err2').textContent='Password updated ✔';$('ans').value=$('rp').value=''}
+</script>
+</body>
+</html>

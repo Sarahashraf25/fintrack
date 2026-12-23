@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Dashboard</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main>
+<h2 id="hi">Dashboard</h2>
+<div id="alerts"></div>
+<div class="grid">
+  <div class="card">
+    <div class="k">Current balance</div>
+    <div class="v" id="bal"></div>
+  </div>
+<div class="card">
+  <div class="k">Total income</div>
+  <div class="v in" id="inc"></div>
+</div>
+<div class="card">
+  <div class="k">Total expenses</div>
+  <div class="v ex" id="exp"></div>
+</div>
+</div>
+<div class="card">
+  <b>Latest transactions</b>
+  <div id="last"></div>
+</div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();renderNav('dashboard');
+$('hi').textContent='Welcome, '+currentUser().name;
+const tx=getTx();
+$('bal').textContent=money(balance());
+$('inc').textContent=money(sum(tx,'income'));
+$('exp').textContent=money(sum(tx,'expense'));
+const b=getBudget();
+$('alerts').innerHTML=Object.keys(b).map(k=>{const p=Math.round(monthSpent(k)/b[k]*100);
+  return p>100?`<div class="msg bad">Budget exceeded: ${esc(k)} (${p}%)</div>`:p>=80?`
+  <div class="msg">80% of budget reached: ${esc(k)} (${p}%)</div>`:''}).join('');
+$('last').innerHTML=tx.slice().sort((a,c)=>c.date.localeCompare(a.date)).slice(0,5).map(x=>
+  `<div class="li">
+    <span>${esc(x.desc)} 
+    <span class="k">· ${esc(x.category)} · ${x.date}</span>
+    </span>
+    <span class="${x.type==='income'?'in':'ex'}">
+      ${x.type==='income'?'+':'-'}${money(x.amount)}
+      </span>
+  </div>`).join('')||'<p class="k">No transactions yet</p>';
+</script>
+</body>
+</html>

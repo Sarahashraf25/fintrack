@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Reports</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main><h2>Reports</h2>
+<div class="card">
+  <b>Spending summary</b>
+  <input id="month" type="month" style="margin-top:8px">
+  <div id="sum"></div>
+</div>
+<div class="card">
+  <b>Financial report</b>
+<div class="row" style="margin-top:8px">
+  <input id="from" type="date">
+  <input id="to" type="date">
+  <select id="type">
+    <option value="">All types</option>
+    <option value="income">Income</option>
+    <option value="expense">Expense</option>
+  </select>
+  <select id="cat"></select>
+</div>
+<button onclick="gen()">Generate report</button>
+<div id="rep"></div>
+</div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();renderNav('reports');
+$('month').value=today().slice(0,7);
+$('cat').innerHTML='<option value="">All categories</option>'+getCats().map(c=>`<option>${esc(c)}</option>`).join('');
+function summary(){
+  const l=getTx().filter(x=>x.date.slice(0,7)===$('month').value),inc=sum(l,'income'),exp=sum(l,'expense');
+  const by={};l.filter(x=>x.type==='expense').forEach(x=>by[x.category]=(by[x.category]||0)+x.amount);
+  $('sum').innerHTML=`<div class="li">
+    <span>Total income</span>
+    <span class="in">${money(inc)}</span>
+    </div>
+    <div class="li">
+      <span>Total expenses</span>
+      <span class="ex">${money(exp)}</span>
+      </div>
+      <div class="li">
+        <span>Net balance</span>
+        <b>${money(inc-exp)}</b>
+        </div>`+
+   Object.keys(by).map(k=>`<div class="li">
+    <span style="width:90px">${esc(k)}</span>
+    <div class="bar" style="flex:1">
+      <i style="width:${Math.round(by[k]/exp*100)}%"></i>
+      </div>
+      <span>${money(by[k])}</span>
+      </div>`).join('')}
+function gen(){
+  const f=$('from').value,t=$('to').value,ty=$('type').value,c=$('cat').value;
+  const l=getTx().filter(x=>(!f||x.date>=f)&&(!t||x.date<=t)&&(!ty||x.type===ty)&&(!c||x.category===c)).sort((a,b)=>b.date.localeCompare(a.date));
+  $('rep').innerHTML=`<p>Income
+     <b class="in">${money(sum(l,'income'))}</b>
+     · Expenses <b class="ex">${money(sum(l,'expense'))}</b>
+      · Net <b>${money(sum(l,'income')-sum(l,'expense'))}</b>
+      </p>
+  <table>
+    <tr>
+      <th>Date</th>
+      <th>Description</th>
+      <th>Category</th>
+      <th>Amount</th>
+      </tr>
+      ${l.map(x=>`<tr>
+        <td>${x.date}</td>
+        <td>${esc(x.desc)}</td>
+        <td>${esc(x.category)}</td>
+        <td class="${x.type==='income'?'in':'ex'}">${x.type==='income'?'+':'-'}${x.amount}</td>
+        </tr>`).join('')}
+        </table>`}
+$('month').onchange=summary;summary();
+</script>
+</body>
+</html>

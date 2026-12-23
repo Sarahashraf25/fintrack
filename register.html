@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Register</title>
+<link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <main class="auth">
+    <div class="card">
+      <h2>Create account</h2>
+<input id="name" placeholder="Name">
+<input id="email" type="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Password (min 6)">
+<input id="q" placeholder="Security question (e.g. First pet name?)">
+<input id="ans" placeholder="Security answer">
+<div id="err" class="err">
+</div>
+<button onclick="reg()">Register</button>
+<p class="k">Already have an account?
+   <a href="login.html">Log in</a>
+  </p>
+</div>
+</main>
+<script src="js/common.js"></script>
+<script>
+function reg(){
+  const 
+  u={name:$('name').value.trim(),
+  email:$('email').value.trim().toLowerCase(),
+  password:$('pass').value,question:$('q').value.trim(),
+  answer:$('ans').value.trim().toLowerCase(),
+  pic:''};
+  const users=DB.get('users',[]);
+  if(!u.name||!u.email||!u.question||!u.answer)
+  return $('err').textContent='Please fill all fields';
+  if(!/^\S+@\S+\.\S+$/.test(u.email))
+  return $('err').textContent='Invalid email';
+  if(u.password.length<6)
+  return $('err').textContent='Password must be at least 6 characters';
+  if(users.some(x=>x.email===u.email))
+  return $('err').textContent='Email already registered';
+  users.push(u);DB.set('users',users);location.href='login.html';
+}
+</script>
+</body>
+</html>

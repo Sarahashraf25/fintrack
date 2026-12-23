@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Budget</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h2>Monthly Budget</h2>
+<div class="card">
+  <div class="row">
+    <select id="scope"></select>
+    <input id="amt" type="number" placeholder="Monthly budget amount">
+  </div>
+<div id="err" class="err"></div>
+<button onclick="save()">Save / update budget</button>
+<p class="k">Choosing a scope that already has a budget will edit it.</p>
+</div>
+<div id="list"></div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();renderNav('budget');
+$('scope').innerHTML='<option value="All">Overall budget</option>'+getCats().map(c=>`
+<option>${esc(c)}</option>`).join('');
+function save(){
+  const a=parseFloat($('amt').value);
+  if(!(a>0))
+  return $('err').textContent='Enter a valid amount';
+  const b=getBudget();
+  b[$('scope').value]=a;
+  DB.set('budget',b);
+  $('amt').value='';
+  $('err').textContent='';
+  draw()}
+function del(k){
+  const b=getBudget();
+  delete b[k];
+  DB.set('budget',b);
+  draw()}
+function draw(){
+  const b=getBudget();
+  $('list').innerHTML=Object.keys(b)
+  .map(k=>{const s=monthSpent(k),p=Math.round(s/b[k]*100),col=p>100?'var(--bad)':p>=80?'var(--warn)':'var(--pri)';
+    const note=p>100?'<div class="msg bad">Budget exceeded</div>':p>=80?'<div class="msg">80% of budget reached</div>':'';
+    return `<div class="card">
+      <div class="li" style="border:0;padding:0">
+        <b>${k==='All'?'Overall':esc(k)}</b>
+        <button class="link" onclick="del('${esc(k)}')">Delete</button>
+        </div>${note}
+    <div class="bar">
+      <i style="width:${Math.min(p,100)}%;background:${col}"></i>
+      </div>
+    <div class="k">Spent ${money(s)} of ${money(b[k])} · ${p}% used · Remaining ${money(Math.max(b[k]-s,0))}</div>
+      </div>`}).join('')||
+      '<p class="k">No budgets yet</p>'}
+draw();
+</script>
+</body>
+</html>

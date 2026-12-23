@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Transactions</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h2>Transactions</h2>
+<div class="card">
+  <div class="row">
+    <select id="type">
+      <option value="expense">Expense</option>
+      <option value="income">Income</option>
+    </select>
+    <input id="amount" type="number" placeholder="Amount">
+    <select id="cat"></select>
+  </div>
+<div class="row">
+  <input id="date" type="date">
+  <input id="desc" placeholder="Description (optional)">
+</div>
+<div id="err" class="err"></div>
+<button onclick="add()">Add transaction</button>
+</div>
+<div class="card" id="list"></div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();renderNav('transactions');
+$('date').value=today();
+$('cat').innerHTML=getCats().map(c=>`<option>${esc(c)}</option>`).join('');
+function add(){
+  const a=parseFloat($('amount').value);
+  if(!(a>0))return $('err').textContent='Amount must be greater than 0';
+  const tx=getTx();
+  tx.push({id:Date.now(),type:$('type').value,amount:a,category:$('cat').value,date:$('date').value||today(),desc:$('desc').value.trim()||'Transaction'});
+  DB.set('tx',tx);
+  $('amount').value='';
+  $('desc').value='';
+  $('err').textContent='';
+  draw();
+}
+function del(id){if(!confirm('Delete this transaction?'))return;
+DB.set('tx',getTx().filter(x=>x.id!==id));
+draw();
+}
+function draw(){
+  $('list').innerHTML=getTx().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(x=>
+   `<div class="li">
+    <span>${esc(x.desc)}
+     <span class="k">· ${esc(x.category)} · ${x.date}</span>
+     </span><span class="${x.type==='income'?'in':'ex'}">${x.type==='income'?'+':'-'}${money(x.amount)}
+       <button class="link" onclick="del(${x.id})">Delete</button>
+       </span>
+       </div>`).join('')||
+       '<p class="k">No transactions yet</p>';
+}
+draw();
+</script>
+</body>
+</html>

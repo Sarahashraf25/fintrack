@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Savings Goals</title>
+    <link rel="icon" type="image/png" href="money.png">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h2>Savings Goals</h2>
+<div class="card">
+  <div class="row">
+    <input id="n" placeholder="Goal name">
+    <input id="t" type="number" placeholder="Target amount">
+    <input id="d" type="date">
+  </div>
+<div id="err" class="err"></div>
+<button onclick="create()">Save goal</button>
+</div>
+<div id="list"></div>
+</main>
+<script src="js/common.js"></script>
+<script>
+guard();
+renderNav('savings');
+function create(){const n=$('n').value.trim(),t=parseFloat($('t').value),d=$('d').value;
+  if(!n||!(t>0)||!d)return $('err').textContent='Enter name, target amount and target date';
+  const g=getGoals();
+  g.push({id:Date.now(),name:n,target:t,saved:0,date:d});
+  DB.set('goals',g);
+  $('n').value=$('t').value=$('d').value='';
+  $('err').textContent='';
+  draw()}
+function contribute(id){const v=parseFloat($('c'+id).value);
+if(!(v>0))return;
+  DB.set('goals',getGoals().map(g=>g.id===id?{...g,saved:g.saved+v}:g));
+  draw()}
+function edit(id){
+  const g=getGoals().find(x=>x.id===id),
+  n=prompt('Goal name',g.name),
+t=parseFloat(prompt('Target amount',g.target));
+  if(!n||!(t>0))return;
+  DB.set('goals',getGoals().map(x=>x.id===id?{...x,name:n,target:t}:x));
+  draw()}
+function del(id){if(confirm('Delete this goal?')){DB.set('goals',getGoals().filter(g=>g.id!==id));
+draw()}}
+function draw(){
+  $('list').innerHTML=getGoals()
+  .map(g=>{const p=Math.min(100,Math.round(g.saved/g.target*100)),
+    done=g.saved>=g.target;
+    return `<div class="card"><div class="li" style="border:0;padding:0">
+      <b>${esc(g.name)}</b>
+      <span class="k">${done?'Achieved ✔':'In progress'}</span>
+      </div>
+    <div class="bar">
+      <i style="width:${p}%"></i>
+      </div>
+      <div class="k">${money(g.saved)} / ${money(g.target)} (${p}%) · by ${g.date}</div>
+    <div class="row" style="margin-top:10px"><input id="c${g.id}" type="number" placeholder="Contribution">
+      <button onclick="contribute(${g.id})">Add</button>
+        </div>
+    <button class="link" style="color:var(--pri)" onclick="edit(${g.id})">Edit</button>
+    <button class="link" onclick="del(${g.id})">Delete</button>
+    </div>`}).join('')||
+    '<p class="k">No goals yet</p>'}
+draw();
+</script>
+</body>
+</html>
